@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Preview AI & PSD Artboard — Liquid Glass</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    body::before, body::after {
+      content: '';
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      z-index: 0;
+      pointer-events: none;
+    }
+    body::before { width: 320px; height: 320px; background: rgba(249, 115, 22, 0.28); top: -50px; left: 5%; }
+    body::after { width: 360px; height: 360px; background: rgba(56, 189, 248, 0.3); bottom: -60px; right: 5%; }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 820px;
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+      padding: 26px;
+      border-radius: 28px;
+    }
+    h1 { margin: 0 0 6px 0; font-size: 22px; font-weight: 700; text-align: center; }
+    p.subtitle { margin: 0 0 22px 0; color: rgba(255, 255, 255, 0.7); font-size: 13px; text-align: center; }
+
+    #drop-zone {
+      display: block;
+      border: 1.5px dashed rgba(255, 255, 255, 0.3);
+      border-radius: 20px;
+      padding: 36px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      background: rgba(255, 255, 255, 0.04);
+    }
+    #drop-zone:hover, body.dragging #drop-zone {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.12);
+    }
+    .badges { display: flex; justify-content: center; gap: 8px; margin-bottom: 10px; }
+    .badge { padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.5px; }
+    .badge-ai { background: rgba(249, 115, 22, 0.25); border: 1px solid rgba(249, 115, 22, 0.5); color: #fdba74; }
+    .badge-psd { background: rgba(56, 189, 248, 0.25); border: 1px solid rgba(56, 189, 248, 0.5); color: #7dd3fc; }
+
+    .btn-pilih {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.85), rgba(99, 102, 241, 0.85));
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: white;
+      padding: 10px 24px;
+      border-radius: 14px;
+      font-weight: 600;
+      display: inline-block;
+      margin-top: 14px;
+      font-size: 14px;
+    }
+
+    #status { margin-top: 18px; text-align: center; font-size: 14px; color: #fde047; display: none; }
+
+    #gallery-header {
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 24px;
+      margin-bottom: 14px;
+      padding: 0 4px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    #file-title { font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, 0.9); }
+    .btn-clear {
+      background: rgba(239, 68, 68, 0.25);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      padding: 6px 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-clear:hover { background: rgba(239, 68, 68, 0.45); color: white; }
+
+    /* Grid Preview Artboard Responsif untuk HP & Laptop */
+    #artboard-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 16px;
+    }
+    .artboard-card {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 18px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .preview-wrap {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: zoom-in;
+    }
+    .preview-wrap img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .artboard-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .btn-dl {
+      background: rgba(34, 197, 94, 0.25);
+      border: 1px solid rgba(74, 222, 128, 0.4);
+      color: #86efac;
+      text-decoration: none;
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .btn-dl:hover { background: rgba(34, 197, 94, 0.45); color: white; }
+
+    /* Modal Zoom Layar Penuh di HP */
+    #modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(12px);
+      z-index: 99;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    #modal img { max-width: 95vw; max-height: 80vh; border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,0.7); }
+    #modal-close {
+      margin-top: 16px;
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: white;
+      padding: 10px 24px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Preview Artboard AI & PSD</h1>
+    <p class="subtitle">Lihat Semua Artboard & Simpan JPEG Langsung dari HP • 100% Lokal</p>
+
+    <label for="file-input" id="drop-zone">
+      <div class="badges">
+        <span class="badge badge-ai">.AI (Illustrator)</span>
+        <span class="badge badge-psd">.PSD (Photoshop)</span>
+      </div>
+      <div style="font-weight: 600; font-size: 15px;">Pilih atau Tarik File Desain ke Sini</div>
+      <div style="font-size: 12.5px; color: rgba(255,255,255,0.6); margin-top: 4px;">Ketuk gambar preview untuk memperbesar di layar HP</div>
+      <div class="btn-pilih">Buka File AI / PSD</div>
+    </label>
+    <input type="file" id="file-input" accept=".ai,.psd" style="display: none;">
+
+    <div id="status">Memproses file desain...</div>
+
+    <div id="gallery-header">
+      <span id="file-title">Daftar Artboard</span>
+      <button type="button" class="btn-clear" id="clear-btn">Hapus Preview</button>
+    </div>
+
+    <div id="artboard-grid"></div>
+  </div>
+
+  <!-- Layar Zoom Penuh untuk HP -->
+  <div id="modal" onclick="this.style.display='none'">
+    <img id="modal-img" src="" alt="Zoom Preview">
+    <button type="button" id="modal-close">Tutup Preview</button>
+  </div>
+  <script>
+    const fileInput = document.getElementById('file-input');
+    const statusText = document.getElementById('status');
+    const galleryHeader = document.getElementById('gallery-header');
+    const fileTitle = document.getElementById('file-title');
+    const artboardGrid = document.getElementById('artboard-grid');
+    const clearBtn = document.getElementById('clear-btn');
+    const modal = document.getElementById('modal');
+    const modalImg = document.getElementById('modal-img');
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        prosesDesain(e.target.files[0]);
+        fileInput.value = '';
+      }
+    });
+
+    window.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      document.body.classList.add('dragging');
+    });
+
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      document.body.classList.remove('dragging');
+      if (e.dataTransfer.files.length > 0) prosesDesain(e.dataTransfer.files[0]);
+    });
+
+    clearBtn.addEventListener('click', () => {
+      artboardGrid.querySelectorAll('.btn-dl').forEach(a => URL.revokeObjectURL(a.href));
+      artboardGrid.innerHTML = '';
+      galleryHeader.style.display = 'none';
+    });
+
+    async function prosesDesain(file) {
+      const namaLower = file.name.toLowerCase();
+      artboardGrid.innerHTML = '';
+      galleryHeader.style.display = 'none';
+      statusText.style.display = 'block';
+      statusText.innerText = 'Membaca struktur "' + file.name + '"...';
+
+      try {
+        if (namaLower.endsWith('.ai')) {
+          await renderAI(file);
+        } else if (namaLower.endsWith('.psd')) {
+          await renderPSD(file);
+        } else {
+          alert('Harap pilih file berformat .AI atau .PSD');
+        }
+      } catch (err) {
+        alert('Gagal membaca file: ' + err.message);
+      }
+      statusText.style.display = 'none';
+    }
+
+    async function renderAI(file) {
+      if (!window.pdfjsLib) {
+        alert('File pdf.min.js belum ada di folder yang sama!');
+        return;
+      }
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
+
+      const buffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+      const total = pdf.numPages;
+      const namaDasar = file.name.replace(/\.ai$/i, '');
+
+      fileTitle.innerText = file.name + ' (' + total + ' Artboard)';
+      galleryHeader.style.display = 'flex';
+
+      for (let i = 1; i <= total; i++) {
+        statusText.innerText = 'Merender Artboard ' + i + ' dari ' + total + '...';
+        const page = await pdf.getPage(i);
+        const viewport = page.getViewport({ scale: 1.8 });
+
+        const canvas = document.createElement('canvas');
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport: viewport }).promise;
+
+        canvas.toBlob((blob) => {
+          tambahKartu('Artboard ' + i, namaDasar + '_Artboard_' + i + '.jpg', blob);
+        }, 'image/jpeg', 0.9);
+      }
+    }
+
+    async function renderPSD(file) {
+      if (!window.agPsd) {
+        alert('File ag-psd.js belum ada di folder yang sama!');
+        return;
+      }
+      statusText.innerText = 'Merender layer PSD (mohon tunggu untuk file besar)...';
+      const buffer = await file.arrayBuffer();
+      const psd = agPsd.readPsd(buffer);
+      const namaDasar = file.name.replace(/\.psd$/i, '');
+
+      let jumlah = 0;
+
+      // 1. Render Hasil Gabungan Utama (Composite Canvas)
+      if (psd.canvas) {
+        jumlah++;
+        psd.canvas.toBlob((blob) => {
+          tambahKartu('Tampilan Utama (Full)', namaDasar + '_Full.jpg', blob);
+        }, 'image/jpeg', 0.9);
+      }
+
+      // 2. Render Tiap Artboard / Group Layer Tingkat Atas jika ada
+      if (psd.children && psd.children.length > 0) {
+        for (let i = 0; i < psd.children.length; i++) {
+          const layer = psd.children[i];
+          if (layer.canvas && !layer.hidden) {
+            jumlah++;
+            const labelLayer = layer.name || ('Layer ' + (i + 1));
+            layer.canvas.toBlob((blob) => {
+              tambahKartu(labelLayer, namaDasar + '_' + labelLayer.replace(/[^a-z0-9]/gi, '_') + '.jpg', blob);
+            }, 'image/jpeg', 0.9);
+          }
+        }
+      }
+
+      fileTitle.innerText = file.name + ' (' + jumlah + ' Preview)';
+      galleryHeader.style.display = 'flex';
+    }
+
+    function tambahKartu(judul, namaFileDownload, blob) {
+      const url = URL.createObjectURL(blob);
+      const card = document.createElement('div');
+      card.className = 'artboard-card';
+
+      const wrap = document.createElement('div');
+      wrap.className = 'preview-wrap';
+      wrap.title = 'Ketuk untuk memperbesar';
+      const img = document.createElement('img');
+      img.src = url;
+      wrap.appendChild(img);
+
+      wrap.addEventListener('click', () => {
+        modalImg.src = url;
+        modal.style.display = 'flex';
+      });
+
+      const footer = document.createElement('div');
+      footer.className = 'card-footer';
+
+      const label = document.createElement('div');
+      label.className = 'artboard-label';
+      label.innerText = judul;
+
+      const dl = document.createElement('a');
+      dl.href = url;
+      dl.download = namaFileDownload;
+      dl.className = 'btn-dl';
+      dl.innerText = '⬇ JPEG';
+
+      footer.appendChild(label);
+      footer.appendChild(dl);
+      card.appendChild(wrap);
+      card.appendChild(footer);
+      artboardGrid.appendChild(card);
+    }
+  </script>
+  <script src="pdf.min.js"></script>
+  <script src="ag-psd.js"></script>
+</body>
+</html>

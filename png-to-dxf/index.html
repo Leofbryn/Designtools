@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PNG to DXF Vector Tracer — Liquid Glass</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    body::before, body::after {
+      content: '';
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(85px);
+      z-index: 0;
+      pointer-events: none;
+    }
+    body::before { width: 340px; height: 340px; background: rgba(6, 182, 212, 0.35); top: -60px; left: 8%; }
+    body::after { width: 380px; height: 380px; background: rgba(99, 102, 241, 0.3); bottom: -60px; right: 8%; }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 780px;
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+      padding: 28px;
+      border-radius: 28px;
+    }
+
+    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .btn-back {
+      text-decoration: none;
+      color: rgba(255,255,255,0.8);
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      padding: 6px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .btn-back:hover { background: rgba(255,255,255,0.15); color: white; }
+
+    h1 { margin: 0 0 6px 0; font-size: 23px; font-weight: 700; text-align: center; }
+    p.subtitle { margin: 0 0 22px 0; color: rgba(255, 255, 255, 0.7); font-size: 13.5px; text-align: center; }
+
+    .controls-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .control-box { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); padding: 14px 18px; border-radius: 18px; }
+    .control-header { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+    input[type="range"] { width: 100%; accent-color: #22d3ee; cursor: pointer; }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 600; height: 100%; }
+    input[type="checkbox"] { width: 18px; height: 18px; accent-color: #22d3ee; cursor: pointer; }
+
+    #drop-zone {
+      display: block;
+      border: 1.5px dashed rgba(255, 255, 255, 0.3);
+      border-radius: 20px;
+      padding: 36px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.25s;
+      background: rgba(255, 255, 255, 0.04);
+    }
+    #drop-zone:hover, body.dragging #drop-zone { border-color: #22d3ee; background: rgba(34, 211, 238, 0.12); }
+    .btn-pilih {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.85), rgba(59, 130, 246, 0.85));
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: white;
+      padding: 10px 26px;
+      border-radius: 14px;
+      font-weight: 600;
+      display: inline-block;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+
+    #status { margin-top: 16px; text-align: center; font-size: 14px; color: #fde047; display: none; }
+
+    #result-area { display: none; margin-top: 24px; }
+    .preview-box {
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 18px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .preview-box canvas {
+      max-width: 100%;
+      max-height: 320px;
+      border-radius: 8px;
+    }
+    .stats-bar { font-size: 12.5px; color: #67e8f9; margin-top: 10px; font-weight: 600; }
+
+    .action-bar { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+    .btn-download {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      border: 1px solid rgba(255,255,255,0.3);
+      color: white;
+      text-decoration: none;
+      padding: 12px 26px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 8px 20px rgba(34, 197, 94, 0.3);
+    }
+    .btn-reset {
+      background: rgba(239, 68, 68, 0.25);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      padding: 12px 20px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-bar">
+      <a href="../index.html" class="btn-back">← Beranda</a>
+      <span style="font-size: 12px; color: rgba(255,255,255,0.5);">CAD Vector Tracer</span>
+    </div>
+
+    <h1>📐 PNG to DXF Converter</h1>
+    <p class="subtitle">Ubah Gambar PNG/Logo Menjadi Garis Vektor CAD (.DXF) • 100% Lokal</p>
+
+    <div class="controls-grid">
+      <div class="control-box">
+        <div class="control-header">
+          <span>Sensitivitas (Threshold)</span>
+          <span id="thresh-val" style="color:#22d3ee;">128</span>
+        </div>
+        <input type="range" id="thresh-slider" min="20" max="235" value="128">
+      </div>
+
+      <div class="control-box">
+        <div class="control-header">
+          <span>Kehalusan Garis</span>
+          <span id="smooth-val" style="color:#22d3ee;">1.5 px</span>
+        </div>
+        <input type="range" id="smooth-slider" min="0.5" max="5" step="0.5" value="1.5">
+      </div>
+
+      <div class="control-box">
+        <label class="toggle-row" for="invert-check">
+          <span>Invert Warna (Objek Terang)</span>
+          <input type="checkbox" id="invert-check">
+        </label>
+      </div>
+    </div>
+
+    <label for="file-input" id="drop-zone">
+      <div style="font-size: 32px; margin-bottom: 6px;">✒️</div>
+      <div style="font-weight: 600; font-size: 15.5px;">Tarik File PNG / JPG ke Layar Ini</div>
+      <div style="font-size: 12.5px; color: rgba(255,255,255,0.6); margin-top: 4px;">Cocok untuk logo, siluet, stiker, atau pola laser cutting/CNC</div>
+      <div class="btn-pilih">Pilih Gambar</div>
+    </label>
+    <input type="file" id="file-input" accept="image/*" style="display: none;">
+
+    <div id="status">Melacak kontur vektor...</div>
+
+    <div id="result-area">
+      <div class="preview-box">
+        <canvas id="vector-canvas"></canvas>
+        <div class="stats-bar" id="vector-stats">0 Polylines terbentuk</div>
+      </div>
+      <div class="action-bar">
+        <a id="download-btn" href="#" download="vector.dxf" class="btn-download">⬇ Download File .DXF</a>
+        <button type="button" id="reset-btn" class="btn-reset">Hapus / Ganti Gambar</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    let currentFile = null;
+
+    const threshSlider = document.getElementById('thresh-slider');
+    const threshVal = document.getElementById('thresh-val');
+    const smoothSlider = document.getElementById('smooth-slider');
+    const smoothVal = document.getElementById('smooth-val');
+    const invertCheck = document.getElementById('invert-check');
+    const fileInput = document.getElementById('file-input');
+    const statusText = document.getElementById('status');
+    const resultArea = document.getElementById('result-area');
+    const vectorCanvas = document.getElementById('vector-canvas');
+    const vectorStats = document.getElementById('vector-stats');
+    const downloadBtn = document.getElementById('download-btn');
+    const resetBtn = document.getElementById('reset-btn');
+
+    threshSlider.addEventListener('input', () => { threshVal.innerText = threshSlider.value; });
+    threshSlider.addEventListener('change', () => { if (currentFile) traceImage(currentFile); });
+
+    smoothSlider.addEventListener('input', () => { smoothVal.innerText = smoothSlider.value + ' px'; });
+    smoothSlider.addEventListener('change', () => { if (currentFile) traceImage(currentFile); });
+
+    invertCheck.addEventListener('change', () => { if (currentFile) traceImage(currentFile); });
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        currentFile = e.target.files[0];
+        traceImage(currentFile);
+        fileInput.value = '';
+      }
+    });
+
+    window.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      document.body.classList.add('dragging');
+    });
+
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      document.body.classList.remove('dragging');
+      if (e.dataTransfer.files.length > 0) {
+        currentFile = e.dataTransfer.files[0];
+        traceImage(currentFile);
+      }
+    });
+
+    resetBtn.addEventListener('click', () => {
+      currentFile = null;
+      resultArea.style.display = 'none';
+      if (downloadBtn.href.startsWith('blob:')) URL.revokeObjectURL(downloadBtn.href);
+    });
+
+    function traceImage(file) {
+      if (!file.type.startsWith('image/')) {
+        alert('Harap pilih file gambar (PNG / JPG)!');
+        return;
+      }
+
+      statusText.style.display = 'block';
+      statusText.innerText = 'Melacak garis tepi & menyusun koordinat DXF...';
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const img = new Image();
+        img.onload = () => {
+          // Skala kerja optimal agar vektor cepat dan presisi
+          const maxDim = 800;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            const ratio = Math.min(maxDim / w, maxDim / h);
+            w = Math.floor(w * ratio);
+            h = Math.floor(h * ratio);
+          }
+
+          const tempCanvas = document.createElement('canvas');
+          tempCanvas.width = w;
+          tempCanvas.height = h;
+          const tCtx = tempCanvas.getContext('2d');
+          // Beri latar belakang putih untuk PNG transparan
+          tCtx.fillStyle = '#ffffff';
+          tCtx.fillRect(0, 0, w, h);
+          tCtx.drawImage(img, 0, 0, w, h);
+
+          const imgData = tCtx.getImageData(0, 0, w, h).data;
+          const threshold = parseInt(threshSlider.value);
+          const invert = invertCheck.checked;
+          const epsilon = parseFloat(smoothSlider.value);
+
+          // Buat grid biner (1 = objek hitam, 0 = latar putih)
+          const grid = new Uint8Array(w * h);
+          for (let i = 0; i < w * h; i++) {
+            const r = imgData[i * 4];
+            const g = imgData[i * 4 + 1];
+            const b = imgData[i * 4 + 2];
+            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+            const isDark = lum < threshold;
+            grid[i] = invert ? (isDark ? 0 : 1) : (isDark ? 1 : 0);
+          }
+
+          // Ekstrak segmen garis batas antar piksel (Marching Squares)
+          const rawPaths = extractContours(grid, w, h);
+          const simplifiedPaths = rawPaths
+            .map(p => simplifyDouglasPeucker(p, epsilon))
+            .filter(p => p.length >= 3);
+
+          // Gambar preview vektor di layar
+          vectorCanvas.width = w;
+          vectorCanvas.height = h;
+          const vCtx = vectorCanvas.getContext('2d');
+          vCtx.fillStyle = '#090d16';
+          vCtx.fillRect(0, 0, w, h);
+          vCtx.strokeStyle = '#22d3ee';
+          vCtx.lineWidth = 1.5;
+
+          let totalPoints = 0;
+          simplifiedPaths.forEach(path => {
+            totalPoints += path.length;
+            vCtx.beginPath();
+            vCtx.moveTo(path[0].x, path[0].y);
+            for (let i = 1; i < path.length; i++) {
+              vCtx.lineTo(path[i].x, path[i].y);
+            }
+            vCtx.closePath();
+            vCtx.stroke();
+          });
+
+          // Buat konten file DXF standar (AutoCAD LWPOLYLINE)
+          const dxfContent = buildDXF(simplifiedPaths, h);
+          const blob = new Blob([dxfContent], { type: 'application/dxf' });
+
+          if (downloadBtn.href.startsWith('blob:')) URL.revokeObjectURL(downloadBtn.href);
+          downloadBtn.href = URL.createObjectURL(blob);
+          const baseName = file.name.replace(/\.[^/.]+$/, '');
+          downloadBtn.download = baseName + '.dxf';
+
+          vectorStats.innerText = simplifiedPaths.length + ' Kurva Vektor (Polylines) • ' + totalPoints + ' Titik Koordinat';
+          statusText.style.display = 'none';
+          resultArea.style.display = 'block';
+        };
+        img.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function extractContours(grid, w, h) {
+      const segments = [];
+      const at = (x, y) => (x >= 0 && y >= 0 && x < w && y < h) ? grid[y * w + x] : 0;
+
+      for (let y = 0; y < h - 1; y++) {
+        for (let x = 0; x < w - 1; x++) {
+          const tl = at(x, y);
+          const tr = at(x + 1, y);
+          const br = at(x + 1, y + 1);
+          const bl = at(x, y + 1);
+          const state = (tl << 3) | (tr << 2) | (br << 1) | bl;
+
+          const top = { x: x + 0.5, y: y };
+          const right = { x: x + 1, y: y + 0.5 };
+          const bottom = { x: x + 0.5, y: y + 1 };
+          const left = { x: x, y: y + 0.5 };
+
+          switch (state) {
+            case 1: case 14: segments.push([left, bottom]); break;
+            case 2: case 13: segments.push([bottom, right]); break;
+            case 3: case 12: segments.push([left, right]); break;
+            case 4: case 11: segments.push([top, right]); break;
+            case 5: segments.push([left, top], [bottom, right]); break;
+            case 6: case 9: segments.push([top, bottom]); break;
+            case 7: case 8: segments.push([left, top]); break;
+            case 10: segments.push([top, right], [left, bottom]); break;
+          }
+        }
+      }
+
+      // Gabungkan segmen menjadi jalur (polylines) tertutup
+      const map = new Map();
+      const key = (p) => p.x + ',' + p.y;
+      segments.forEach(([p1, p2]) => {
+        const k1 = key(p1), k2 = key(p2);
+        if (!map.has(k1)) map.set(k1, []);
+        if (!map.has(k2)) map.set(k2, []);
+        map.get(k1).push(p2);
+        map.get(k2).push(p1);
+      });
+
+      const visited = new Set();
+      const paths = [];
+
+      for (let [startKey, neighbors] of map.entries()) {
+        if (visited.has(startKey)) continue;
+        const path = [];
+        let currKey = startKey;
+        let prevKey = null;
+
+        while (currKey && !visited.has(currKey)) {
+          visited.add(currKey);
+          const [cx, cy] = currKey.split(',').map(Number);
+          path.push({ x: cx, y: cy });
+
+          const nextList = map.get(currKey) || [];
+          let nextPt = null;
+          for (let pt of nextList) {
+            const nk = key(pt);
+            if (nk !== prevKey && !visited.has(nk)) {
+              nextPt = nk;
+              break;
+            }
+          }
+          prevKey = currKey;
+          currKey = nextPt;
+        }
+        if (path.length > 4) paths.push(path);
+      }
+      return paths;
+    }
+
+    function simplifyDouglasPeucker(points, epsilon) {
+      if (points.length <= 2) return points;
+      let maxDist = 0;
+      let index = 0;
+      const end = points.length - 1;
+
+      for (let i = 1; i < end; i++) {
+        const dist = pointLineDistance(points[i], points[0], points[end]);
+        if (dist > maxDist) {
+          index = i;
+          maxDist = dist;
+        }
+      }
+
+      if (maxDist > epsilon) {
+        const left = simplifyDouglasPeucker(points.slice(0, index + 1), epsilon);
+        const right = simplifyDouglasPeucker(points.slice(index), epsilon);
+        return left.slice(0, -1).concat(right);
+      } else {
+        return [points[0], points[end]];
+      }
+    }
+
+    function pointLineDistance(p, a, b) {
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      if (dx === 0 && dy === 0) return Math.hypot(p.x - a.x, p.y - a.y);
+      const t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy);
+      const projX = a.x + t * dx;
+      const projY = a.y + t * dy;
+      return Math.hypot(p.x - projX, p.y - projY);
+    }
+
+    function buildDXF(paths, imgHeight) {
+      let dxf = "0\nSECTION\n2\nHEADER\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n";
+      paths.forEach(path => {
+        dxf += "0\nLWPOLYLINE\n8\n0\n90\n" + path.length + "\n70\n1\n";
+        path.forEach(pt => {
+          // Koordinat Y dibalik karena titik 0,0 CAD berada di kiri bawah
+          const cadX = pt.x.toFixed(3);
+          const cadY = (imgHeight - pt.y).toFixed(3);
+          dxf += "10\n" + cadX + "\n20\n" + cadY + "\n";
+        });
+      });
+      dxf += "0\nENDSEC\n0\nEOF\n";
+      return dxf;
+    }
+  </script>
+</body>
+</html>

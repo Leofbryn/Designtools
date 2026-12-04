@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Creative Workspace — Liquid Glass</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 40px 20px;
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before, body::after {
+      content: '';
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(90px);
+      z-index: 0;
+      pointer-events: none;
+    }
+    body::before { width: 380px; height: 380px; background: rgba(56, 189, 248, 0.32); top: -80px; left: 8%; }
+    body::after { width: 420px; height: 420px; background: rgba(168, 85, 247, 0.28); bottom: -80px; right: 8%; }
+
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 960px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+    header h1 {
+      margin: 0 0 10px 0;
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.6px;
+    }
+    header p {
+      margin: 0;
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 15px;
+    }
+
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 22px;
+    }
+
+    .tool-card {
+      text-decoration: none;
+      color: inherit;
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+      border-radius: 26px;
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: all 0.28s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+
+    .tool-card:hover {
+      transform: translateY(-6px);
+      background: rgba(255, 255, 255, 0.13);
+      border-color: rgba(56, 189, 248, 0.5);
+      box-shadow: 0 28px 50px -12px rgba(0, 0, 0, 0.6), 0 0 20px rgba(56, 189, 248, 0.2);
+    }
+
+    .icon-box {
+      width: 54px;
+      height: 54px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      margin-bottom: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    .icon-flip { background: linear-gradient(135deg, rgba(56, 189, 248, 0.3), rgba(59, 130, 246, 0.3)); }
+    .icon-comp { background: linear-gradient(135deg, rgba(52, 211, 153, 0.3), rgba(16, 185, 129, 0.3)); }
+    .icon-prev { background: linear-gradient(135deg, rgba(251, 146, 60, 0.3), rgba(244, 63, 94, 0.3)); }
+    .icon-upsc { background: linear-gradient(135deg, rgba(168, 85, 247, 0.35), rgba(236, 72, 153, 0.35)); }
+
+    .tool-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0 0 8px 0;
+    }
+
+    .tool-desc {
+      font-size: 13.5px;
+      color: rgba(255, 255, 255, 0.68);
+      line-height: 1.5;
+      margin: 0 0 22px 0;
+    }
+
+    .tool-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #38bdf8;
+    }
+    .tool-card:hover .tool-action {
+      color: #7dd3fc;
+    }
+
+    .tool-card.coming-soon {
+      border-style: dashed;
+      border-color: rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.03);
+      cursor: default;
+      opacity: 0.65;
+    }
+    .tool-card.coming-soon:hover {
+      transform: none;
+      box-shadow: none;
+      border-color: rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.03);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="wrapper">
+    <header>
+      <h1>Creative Workspace</h1>
+      <p>Kumpulan tools desain pribadi • 100% Lokal di Browser & Tanpa Batas</p>
+    </header>
+
+    <div class="tools-grid">
+      <a href="flipbook/index.html" class="tool-card">
+        <div>
+          <div class="icon-box icon-flip">📖</div>
+          <h2 class="tool-title">Flipbook Reader</h2>
+          <p class="tool-desc">Ubah file PDF menjadi buku digital interaktif dengan efek lipatan halaman realistis tanpa watermark.</p>
+        </div>
+        <div class="tool-action">Buka Flipbook <span>→</span></div>
+      </a>
+
+      <a href="kompresor/index.html" class="tool-card">
+        <div>
+          <div class="icon-box icon-comp">🗜️</div>
+          <h2 class="tool-title">Kompresor JPG & PDF</h2>
+          <p class="tool-desc">Perkecil ukuran file gambar JPEG dan dokumen PDF secara massal tanpa mengorbankan ketajaman.</p>
+        </div>
+        <div class="tool-action">Buka Kompresor <span>→</span></div>
+      </a>
+
+      <a href="preview-desain/index.html" class="tool-card">
+        <div>
+          <div class="icon-box icon-prev">🎨</div>
+          <h2 class="tool-title">Preview AI & PSD</h2>
+          <p class="tool-desc">Lihat seluruh artboard Adobe Illustrator (.ai) & Photoshop (.psd) lalu unduh sebagai JPEG dari HP.</p>
+        </div>
+        <div class="tool-action">Buka Previewer <span>→</span></div>
+      </a>
+
+      <a href="upscaler/index.html" class="tool-card">
+        <div>
+          <div class="icon-box icon-upsc">✨</div>
+          <h2 class="tool-title">AI Image Upscaler</h2>
+          <p class="tool-desc">Perbesar resolusi foto hingga 4x lipat dan pertajam detail garis tepi secara instan tanpa pecah.</p>
+        </div>
+        <div class="tool-action">Buka Upscaler <span>→</span></div>
+      </a>
+            <a href="png-to-dxf/index.html" class="tool-card">
+        <div>
+          <div class="icon-box" style="background: linear-gradient(135deg, rgba(6, 182, 212, 0.35), rgba(59, 130, 246, 0.35));">📐</div>
+          <h2 class="tool-title">PNG to DXF Vector</h2>
+          <p class="tool-desc">Ubah logo atau gambar PNG menjadi garis vektor CAD (.dxf) siap potong laser/CNC secara instan.</p>
+        </div>
+        <div class="tool-action">Buka Converter <span>→</span></div>
+      </a>
+
+        <a href="jpg-to-pdf/index.html" class="tool-card">
+        <div>
+          <div class="icon-box" style="background: linear-gradient(135deg, rgba(244, 63, 94, 0.35), rgba(236, 72, 153, 0.35));">📑</div>
+          <h2 class="tool-title">JPG to PDF Merger</h2>
+          <p class="tool-desc">Gabungkan banyak foto menjadi satu file PDF, atur urutan halaman, dan pilih kompresi tajam tanpa pecah.</p>
+        </div>
+        <div class="tool-action">Buka Merger <span>→</span></div>
+      </a>
+
+
+           <a href="remove-bg/index.html" class="tool-card">
+        <div>
+          <div class="icon-box" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.35), rgba(5, 150, 105, 0.35));">🪄</div>
+          <h2 class="tool-title">Background Remover</h2>
+          <p class="tool-desc">Hapus latar belakang foto atau logo secara otomatis dan klik Magic Wand untuk menyimpan PNG transparan.</p>
+        </div>
+        <div class="tool-action">Buka Remover <span>→</span></div>
+      </a>
+
+      <div class="tool-card coming-soon">
+        <div>
+          <div class="icon-box" style="background: rgba(255,255,255,0.05);">➕</div>
+          <h2 class="tool-title">Tools Berikutnya</h2>
+          <p class="tool-desc">Slot siap pakai untuk menambahkan utilitas desain atau konverter baru di masa mendatang.</p>
+        </div>
+        <div class="tool-action" style="color: rgba(255,255,255,0.4);">Segera Hadir</div>
+      </div>
+
+
+</body>
+</html>

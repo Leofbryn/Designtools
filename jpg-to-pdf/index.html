@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JPG to PDF Merger — Liquid Glass</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    body::before, body::after {
+      content: '';
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(85px);
+      z-index: 0;
+      pointer-events: none;
+    }
+    body::before { width: 350px; height: 350px; background: rgba(244, 63, 94, 0.3); top: -60px; left: 8%; }
+    body::after { width: 390px; height: 390px; background: rgba(56, 189, 248, 0.3); bottom: -60px; right: 8%; }
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 840px;
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+      padding: 28px;
+      border-radius: 28px;
+    }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .btn-back { text-decoration: none; color: rgba(255,255,255,0.8); background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); padding: 6px 14px; border-radius: 12px; font-size: 13px; font-weight: 600; }
+    .btn-back:hover { background: rgba(255,255,255,0.15); color: white; }
+    h1 { margin: 0 0 6px 0; font-size: 23px; font-weight: 700; text-align: center; }
+    p.subtitle { margin: 0 0 22px 0; color: rgba(255, 255, 255, 0.7); font-size: 13.5px; text-align: center; }
+    .controls-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .control-box { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); padding: 14px 18px; border-radius: 18px; }
+    .control-title { font-size: 13px; font-weight: 600; margin-bottom: 10px; display: block; color: rgba(255,255,255,0.9); }
+    .opt-group { display: flex; gap: 8px; }
+    .opt-btn { flex: 1; padding: 8px 6px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.85); font-size: 12.5px; font-weight: 600; cursor: pointer; transition: 0.2s; text-align: center; }
+    .opt-btn.active { background: linear-gradient(135deg, #f43f5e, #fb7185); border-color: rgba(255,255,255,0.5); color: white; box-shadow: 0 4px 12px rgba(244, 63, 94, 0.35); }
+    .opt-btn.size-btn.active { background: linear-gradient(135deg, #38bdf8, #6366f1); box-shadow: 0 4px 12px rgba(56, 189, 248, 0.35); }
+    #drop-zone { display: block; border: 1.5px dashed rgba(255, 255, 255, 0.3); border-radius: 20px; padding: 32px 20px; text-align: center; cursor: pointer; transition: 0.25s; background: rgba(255, 255, 255, 0.04); }
+    #drop-zone:hover, body.dragging #drop-zone { border-color: #fb7185; background: rgba(244, 63, 94, 0.12); }
+    .btn-pilih { background: linear-gradient(135deg, rgba(244, 63, 94, 0.85), rgba(236, 72, 153, 0.85)); border: 1px solid rgba(255, 255, 255, 0.3); color: white; padding: 10px 26px; border-radius: 14px; font-weight: 600; display: inline-block; margin-top: 12px; font-size: 14px; }
+    #workspace { display: none; margin-top: 24px; }
+    .workspace-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px; }
+    .workspace-header span { font-size: 13.5px; font-weight: 600; color: rgba(255,255,255,0.85); }
+    .btn-clear { background: rgba(239, 68, 68, 0.25); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; padding: 6px 14px; border-radius: 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    #pages-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 14px; margin-bottom: 22px; }
+    .page-card { background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 16px; padding: 10px; display: flex; flex-direction: column; gap: 8px; cursor: grab; transition: transform 0.2s, border-color 0.2s; position: relative; }
+    .page-card.drag-over { border-color: #38bdf8; transform: scale(1.03); }
+    .page-badge { position: absolute; top: 16px; left: 16px; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(255,255,255,0.25); color: #38bdf8; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 8px; }
+    .thumb-wrap { width: 100%; height: 150px; background: rgba(0,0,0,0.35); border-radius: 10px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .thumb-wrap img { max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: none; }
+    .card-name { font-size: 11.5px; color: rgba(255,255,255,0.8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+    .card-controls { display: flex; justify-content: space-between; gap: 4px; }
+    .mini-btn { flex: 1; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15); color: white; border-radius: 8px; padding: 5px 0; font-size: 12px; cursor: pointer; }
+    .mini-btn:hover { background: rgba(56, 189, 248, 0.35); }
+    .mini-btn.del:hover { background: rgba(239, 68, 68, 0.45); }
+    .generate-box { display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.12); }
+    .filename-input { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); color: white; padding: 10px 16px; border-radius: 12px; font-size: 14px; width: 100%; max-width: 320px; text-align: center; outline: none; }
+    .btn-merge { background: linear-gradient(135deg, #22c55e, #16a34a); border: 1px solid rgba(255,255,255,0.3); color: white; padding: 13px 30px; border-radius: 14px; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 20px rgba(34, 197, 94, 0.35); }
+    #status { font-size: 13.5px; color: #fde047; display: none; }
+    #result-banner { display: none; background: rgba(34, 197, 94, 0.18); border: 1px solid rgba(74, 222, 128, 0.4); padding: 14px 22px; border-radius: 16px; text-align: center; width: 100%; }
+    .btn-dl-final { display: inline-block; margin-top: 10px; background: #22c55e; color: white; text-decoration: none; padding: 10px 24px; border-radius: 12px; font-weight: 700; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-bar">
+      <a href="../index.html" class="btn-back">← Beranda</a>
+      <span style="font-size: 12px; color: rgba(255,255,255,0.5);">Smart PDF Builder</span>
+    </div>
+
+    <h1>📑 JPG to PDF Merger</h1>
+    <p class="subtitle">Gabungkan Gambar, Atur Urutan Halaman & Kompres Ukuran Tetap Tajam</p>
+
+    <div class="controls-grid">
+      <div class="control-box">
+        <span class="control-title">Tingkat Kompresi Ukuran PDF:</span>
+        <div class="opt-group">
+          <button type="button" class="opt-btn active" data-comp="large">Besar (Tajam 92%)</button>
+          <button type="button" class="opt-btn" data-comp="medium">Sedang (80%)</button>
+          <button type="button" class="opt-btn" data-comp="small">Kecil (68%)</button>
+        </div>
+      </div>
+
+      <div class="control-box">
+        <span class="control-title">Ukuran Halaman PDF:</span>
+        <div class="opt-group">
+          <button type="button" class="opt-btn size-btn active" data-size="fit">Ikuti Ukuran Foto</button>
+          <button type="button" class="opt-btn size-btn" data-size="a4">Standar A4</button>
+        </div>
+      </div>
+    </div>
+
+    <label for="file-input" id="drop-zone">
+      <div style="font-size: 32px; margin-bottom: 6px;">🖼️</div>
+      <div style="font-weight: 600; font-size: 15.5px;">Tarik Banyak File JPG / PNG ke Layar Ini</div>
+      <div style="font-size: 12.5px; color: rgba(255,255,255,0.6); margin-top: 4px;">Bisa tambah gambar berkali-kali sebelum digabungkan</div>
+      <div class="btn-pilih">+ Tambah Gambar</div>
+    </label>
+    <input type="file" id="file-input" accept="image/jpeg,image/jpg,image/png,image/webp" multiple style="display: none;">
+
+    <div id="workspace">
+      <div class="workspace-header">
+        <span id="page-count">Urutan Halaman:</span>
+        <button type="button" class="btn-clear" id="clear-all-btn">Hapus Semua</button>
+      </div>
+
+      <div id="pages-grid"></div>
+
+      <div class="generate-box">
+        <input type="text" id="pdf-filename" class="filename-input" value="Dokumen_Gabungan" placeholder="Nama file PDF...">
+        <button type="button" class="btn-merge" id="merge-btn">⚡ Gabungkan & Buat PDF</button>
+        <div id="status">Menyusun halaman PDF...</div>
+        <div id="result-banner">
+          <div id="result-info" style="font-size: 13.5px; font-weight: 600; color: #86efac;">PDF Berhasil Dibuat!</div>
+          <a id="download-link" href="#" download="Dokumen_Gabungan.pdf" class="btn-dl-final">⬇ Download PDF Sekarang</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    let imageItems = [];
+    let compMode = 'large';
+    let pageSizeMode = 'fit';
+    let dragSrcIndex = null;
+
+    const compBtns = document.querySelectorAll('.opt-btn:not(.size-btn)');
+    const sizeBtns = document.querySelectorAll('.size-btn');
+    const fileInput = document.getElementById('file-input');
+    const workspace = document.getElementById('workspace');
+    const pagesGrid = document.getElementById('pages-grid');
+    const pageCount = document.getElementById('page-count');
+    const clearAllBtn = document.getElementById('clear-all-btn');
+    const mergeBtn = document.getElementById('merge-btn');
+    const statusText = document.getElementById('status');
+    const resultBanner = document.getElementById('result-banner');
+    const resultInfo = document.getElementById('result-info');
+    const downloadLink = document.getElementById('download-link');
+    const pdfFilenameInput = document.getElementById('pdf-filename');
+
+    compBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        compBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        compMode = btn.dataset.comp;
+      });
+    });
+
+    sizeBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        sizeBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        pageSizeMode = btn.dataset.size;
+      });
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        addFiles(e.target.files);
+        fileInput.value = '';
+      }
+    });
+
+    window.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      document.body.classList.add('dragging');
+    });
+
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      document.body.classList.remove('dragging');
+      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        addFiles(e.dataTransfer.files);
+      }
+    });
+
+    clearAllBtn.addEventListener('click', () => {
+      imageItems.forEach(item => URL.revokeObjectURL(item.url));
+      imageItems = [];
+      renderGrid();
+      resultBanner.style.display = 'none';
+    });
+
+    function addFiles(fileList) {
+      for (let file of fileList) {
+        if (file.type.startsWith('image/')) {
+          imageItems.push({
+            id: Date.now() + Math.random(),
+            file: file,
+            name: file.name,
+            url: URL.createObjectURL(file)
+          });
+        }
+      }
+      renderGrid();
+      resultBanner.style.display = 'none';
+    }
+
+    function renderGrid() {
+      pagesGrid.innerHTML = '';
+      if (imageItems.length === 0) {
+        workspace.style.display = 'none';
+        return;
+      }
+
+      workspace.style.display = 'block';
+      pageCount.innerText = 'Total ' + imageItems.length + ' Halaman (Tarik kartu atau klik ◀ ▶ untuk atur urutan):';
+
+      imageItems.forEach((item, index) => {
+        const card = document.createElement('div');
+        card.className = 'page-card';
+        card.draggable = true;
+
+        card.addEventListener('dragstart', (e) => {
+          dragSrcIndex = index;
+          e.dataTransfer.effectAllowed = 'move';
+        });
+        card.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          card.classList.add('drag-over');
+        });
+        card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+        card.addEventListener('drop', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          card.classList.remove('drag-over');
+          if (dragSrcIndex !== null && dragSrcIndex !== index) {
+            const movedItem = imageItems.splice(dragSrcIndex, 1)[0];
+            imageItems.splice(index, 0, movedItem);
+            renderGrid();
+          }
+        });
+
+        card.innerHTML = `
+          <div class="page-badge">Hal ${index + 1}</div>
+          <div class="thumb-wrap"><img src="${item.url}" alt="${item.name}"></div>
+          <div class="card-name" title="${item.name}">${item.name}</div>
+          <div class="card-controls">
+            <button type="button" class="mini-btn" title="Geser Kiri" onclick="moveItem(${index}, -1)">◀</button>
+            <button type="button" class="mini-btn" title="Geser Kanan" onclick="moveItem(${index}, 1)">▶</button>
+            <button type="button" class="mini-btn del" title="Hapus" onclick="removeItem(${index})">✕</button>
+          </div>
+        `;
+        pagesGrid.appendChild(card);
+      });
+    }
+
+    window.moveItem = function(index, dir) {
+      const target = index + dir;
+      if (target < 0 || target >= imageItems.length) return;
+      const temp = imageItems[index];
+      imageItems[index] = imageItems[target];
+      imageItems[target] = temp;
+      renderGrid();
+    };
+
+    window.removeItem = function(index) {
+      URL.revokeObjectURL(imageItems[index].url);
+      imageItems.splice(index, 1);
+      renderGrid();
+    };
+
+    function formatBytes(bytes) {
+      if (bytes === 0) return '0 Bytes';
+      const k = 1024;
+      const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    mergeBtn.addEventListener('click', async () => {
+      if (imageItems.length === 0) return;
+      if (!window.jspdf) {
+        alert('File jspdf.umd.min.js belum ada di folder jpg-to-pdf!');
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      statusText.style.display = 'block';
+      resultBanner.style.display = 'none';
+
+      let quality = 0.92;
+      let maxDimension = 3000;
+
+      if (compMode === 'medium') {
+        quality = 0.80;
+        maxDimension = 2000;
+      } else if (compMode === 'small') {
+        quality = 0.68;
+        maxDimension = 1500;
+      }
+
+      let doc = null;
+
+      for (let i = 0; i < imageItems.length; i++) {
+        statusText.innerText = 'Memproses halaman ' + (i + 1) + ' dari ' + imageItems.length + '...';
+        const processed = await prepareImage(imageItems[i].url, maxDimension, quality);
+
+        if (pageSizeMode === 'fit') {
+          const orient = processed.width > processed.height ? 'l' : 'p';
+          if (i === 0) {
+            doc = new jsPDF({
+              orientation: orient,
+              unit: 'pt',
+              format: [processed.width, processed.height],
+              compress: true
+            });
+          } else {
+            doc.addPage([processed.width, processed.height], orient);
+          }
+          doc.addImage(processed.dataUrl, 'JPEG', 0, 0, processed.width, processed.height, undefined, 'FAST');
+        } else {
+          const orient = processed.width > processed.height ? 'l' : 'p';
+          if (i === 0) {
+            doc = new jsPDF({ orientation: orient, unit: 'pt', format: 'a4', compress: true });
+          } else {
+            doc.addPage('a4', orient);
+          }
+          const pageW = doc.internal.pageSize.getWidth();
+          const pageH = doc.internal.pageSize.getHeight();
+          const margin = 20;
+          const availW = pageW - margin * 2;
+          const availH = pageH - margin * 2;
+          const ratio = Math.min(availW / processed.width, availH / processed.height);
+          const drawW = processed.width * ratio;
+          const drawH = processed.height * ratio;
+          const offsetX = (pageW - drawW) / 2;
+          const offsetY = (pageH - drawH) / 2;
+
+          doc.addImage(processed.dataUrl, 'JPEG', offsetX, offsetY, drawW, drawH, undefined, 'FAST');
+        }
+      }
+
+      const pdfBlob = doc.output('blob');
+      if (downloadLink.href.startsWith('blob:')) URL.revokeObjectURL(downloadLink.href);
+
+      const cleanName = (pdfFilenameInput.value.trim() || 'Dokumen_Gabungan').replace(/\.pdf$/i, '') + '.pdf';
+      downloadLink.href = URL.createObjectURL(pdfBlob);
+      downloadLink.download = cleanName;
+
+      statusText.style.display = 'none';
+      resultInfo.innerText = 'PDF Berhasil Dibuat! (' + imageItems.length + ' Halaman • Ukuran: ' + formatBytes(pdfBlob.size) + ')';
+      resultBanner.style.display = 'block';
+    });
+
+    function prepareImage(url, maxDim, quality) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width;
+          let h = img.height;
+
+          if (w > maxDim || h > maxDim) {
+            const ratio = Math.min(maxDim / w, maxDim / h);
+            w = Math.floor(w * ratio);
+            h = Math.floor(h * ratio);
+          }
+
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, 0, 0, w, h);
+
+          resolve({
+            dataUrl: canvas.toDataURL('image/jpeg', quality),
+            width: w,
+            height: h
+          });
+        };
+        img.src = url;
+      });
+    }
+  </script>
+  <script src="jspdf.umd.min.js"></script>
+</body>
+</html>

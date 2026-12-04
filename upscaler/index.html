@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Image Upscaler — Liquid Glass</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    body::before, body::after {
+      content: '';
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(85px);
+      z-index: 0;
+      pointer-events: none;
+    }
+    body::before { width: 340px; height: 340px; background: rgba(168, 85, 247, 0.35); top: -60px; left: 8%; }
+    body::after { width: 380px; height: 380px; background: rgba(56, 189, 248, 0.3); bottom: -60px; right: 8%; }
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 760px;
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+      padding: 28px;
+      border-radius: 28px;
+    }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .btn-back {
+      text-decoration: none;
+      color: rgba(255,255,255,0.8);
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      padding: 6px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .btn-back:hover { background: rgba(255,255,255,0.15); color: white; }
+    h1 { margin: 0 0 6px 0; font-size: 23px; font-weight: 700; text-align: center; }
+    p.subtitle { margin: 0 0 22px 0; color: rgba(255, 255, 255, 0.7); font-size: 13.5px; text-align: center; }
+    .controls-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .control-box { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); padding: 14px 18px; border-radius: 18px; }
+    .control-header { display: flex; justify-content: space-between; font-size: 13.5px; font-weight: 600; margin-bottom: 10px; }
+    .scale-btns { display: flex; gap: 8px; }
+    .scale-btn { flex: 1; padding: 8px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.06); color: white; font-weight: 600; cursor: pointer; transition: 0.2s; }
+    .scale-btn.active { background: linear-gradient(135deg, #38bdf8, #818cf8); border-color: rgba(255,255,255,0.5); }
+    input[type="range"] { width: 100%; accent-color: #a855f7; cursor: pointer; }
+    #drop-zone { display: block; border: 1.5px dashed rgba(255, 255, 255, 0.3); border-radius: 20px; padding: 36px 20px; text-align: center; cursor: pointer; transition: 0.25s; background: rgba(255, 255, 255, 0.04); }
+    #drop-zone:hover, body.dragging #drop-zone { border-color: #a855f7; background: rgba(168, 85, 247, 0.12); }
+    .btn-pilih { background: linear-gradient(135deg, rgba(168, 85, 247, 0.85), rgba(59, 130, 246, 0.85)); border: 1px solid rgba(255, 255, 255, 0.3); color: white; padding: 10px 26px; border-radius: 14px; font-weight: 600; display: inline-block; margin-top: 12px; font-size: 14px; }
+    #status { margin-top: 16px; text-align: center; font-size: 14px; color: #fde047; display: none; }
+    #result-area { display: none; margin-top: 24px; }
+    .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 18px; }
+    .img-card { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 18px; padding: 12px; text-align: center; }
+    .img-card span { display: block; font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.75); margin-bottom: 8px; }
+    .img-wrap { width: 100%; height: 240px; background: rgba(0,0,0,0.35); border-radius: 12px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .img-wrap img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .action-bar { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+    .btn-download { background: linear-gradient(135deg, #22c55e, #16a34a); border: 1px solid rgba(255,255,255,0.3); color: white; text-decoration: none; padding: 12px 26px; border-radius: 14px; font-size: 14px; font-weight: 700; box-shadow: 0 8px 20px rgba(34, 197, 94, 0.3); }
+    .btn-reset { background: rgba(239, 68, 68, 0.25); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; padding: 12px 20px; border-radius: 14px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-bar">
+      <a href="../index.html" class="btn-back">← Beranda</a>
+      <span style="font-size: 12px; color: rgba(255,255,255,0.5);">Smart Edge Upscaler</span>
+    </div>
+    <h1>✨ AI Image Upscaler</h1>
+    <p class="subtitle">Perbesar Resolusi & Pertajam Detail Foto • 100% Lokal di Browser</p>
+    <div class="controls-grid">
+      <div class="control-box">
+        <div class="control-header"><span>Skala Pembesaran</span></div>
+        <div class="scale-btns">
+          <button type="button" class="scale-btn active" data-scale="2">2x (HD)</button>
+          <button type="button" class="scale-btn" data-scale="3">3x (Ultra)</button>
+          <button type="button" class="scale-btn" data-scale="4">4x (Max)</button>
+        </div>
+      </div>
+      <div class="control-box">
+        <div class="control-header">
+          <span>Ketajaman Tepi (Sharpen)</span>
+          <span id="sharp-val" style="color:#c084fc;">55%</span>
+        </div>
+        <input type="range" id="sharp-slider" min="0" max="100" value="55">
+      </div>
+    </div>
+    <label for="file-input" id="drop-zone">
+      <div style="font-size: 32px; margin-bottom: 6px;">🖼️</div>
+      <div style="font-weight: 600; font-size: 15.5px;">Tarik Foto JPG / PNG / WebP ke Layar Ini</div>
+      <div style="font-size: 12.5px; color: rgba(255,255,255,0.6); margin-top: 4px;">Atau klik untuk memilih gambar dari galeri/komputer</div>
+      <div class="btn-pilih">Pilih Foto</div>
+    </label>
+    <input type="file" id="file-input" accept="image/*" style="display: none;">
+    <div id="status">Memproses & mempertajam piksel...</div>
+    <div id="result-area">
+      <div class="compare-grid">
+        <div class="img-card">
+          <span id="orig-info">Asli</span>
+          <div class="img-wrap"><img id="orig-preview" src="" alt="Asli"></div>
+        </div>
+        <div class="img-card">
+          <span id="new-info" style="color:#4ade80;">Hasil Upscale</span>
+          <div class="img-wrap"><img id="new-preview" src="" alt="Hasil"></div>
+        </div>
+      </div>
+      <div class="action-bar">
+        <a id="download-btn" href="#" download="upscaled.png" class="btn-download">⬇ Download Hasil HD</a>
+        <button type="button" id="reset-btn" class="btn-reset">Hapus / Ganti Foto</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    let currentScale = 2;
+    let currentFile = null;
+
+    const scaleBtns = document.querySelectorAll('.scale-btn');
+    const sharpSlider = document.getElementById('sharp-slider');
+    const sharpVal = document.getElementById('sharp-val');
+    const fileInput = document.getElementById('file-input');
+    const statusText = document.getElementById('status');
+    const resultArea = document.getElementById('result-area');
+    const origPreview = document.getElementById('orig-preview');
+    const newPreview = document.getElementById('new-preview');
+    const origInfo = document.getElementById('orig-info');
+    const newInfo = document.getElementById('new-info');
+    const downloadBtn = document.getElementById('download-btn');
+    const resetBtn = document.getElementById('reset-btn');
+
+    scaleBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        scaleBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentScale = parseInt(btn.dataset.scale);
+        if (currentFile) processImage(currentFile);
+      });
+    });
+
+    sharpSlider.addEventListener('input', () => {
+      sharpVal.innerText = sharpSlider.value + '%';
+    });
+
+    sharpSlider.addEventListener('change', () => {
+      if (currentFile) processImage(currentFile);
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        currentFile = e.target.files[0];
+        processImage(currentFile);
+        fileInput.value = '';
+      }
+    });
+
+    window.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      document.body.classList.add('dragging');
+    });
+
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      document.body.classList.remove('dragging');
+      if (e.dataTransfer.files.length > 0) {
+        currentFile = e.dataTransfer.files[0];
+        processImage(currentFile);
+      }
+    });
+
+    resetBtn.addEventListener('click', () => {
+      currentFile = null;
+      resultArea.style.display = 'none';
+      if (downloadBtn.href.startsWith('blob:')) URL.revokeObjectURL(downloadBtn.href);
+    });
+
+    function processImage(file) {
+      if (!file.type.startsWith('image/')) {
+        alert('Harap masukkan file gambar (JPG, PNG, atau WebP)!');
+        return;
+      }
+
+      statusText.style.display = 'block';
+      statusText.innerText = 'Meningkatkan resolusi ' + currentScale + 'x & mempertajam detail...';
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 4096;
+          let targetW = img.width * currentScale;
+          let targetH = img.height * currentScale;
+          if (targetW > maxDim || targetH > maxDim) {
+            const ratio = Math.min(maxDim / targetW, maxDim / targetH);
+            targetW = Math.floor(targetW * ratio);
+            targetH = Math.floor(targetH * ratio);
+          }
+
+          origPreview.src = event.target.result;
+          origInfo.innerText = 'Asli (' + img.width + ' x ' + img.height + ' px)';
+
+          const canvas = document.createElement('canvas');
+          canvas.width = targetW;
+          canvas.height = targetH;
+          const ctx = canvas.getContext('2d');
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, 0, 0, targetW, targetH);
+
+          const sharpAmount = (parseInt(sharpSlider.value) / 100) * 0.85;
+          if (sharpAmount > 0) {
+            applySharpen(ctx, targetW, targetH, sharpAmount);
+          }
+
+          canvas.toBlob((blob) => {
+            if (downloadBtn.href.startsWith('blob:')) URL.revokeObjectURL(downloadBtn.href);
+            const url = URL.createObjectURL(blob);
+            newPreview.src = url;
+            newInfo.innerText = 'Hasil Upscale (' + targetW + ' x ' + targetH + ' px)';
+
+            const baseName = file.name.replace(/\.[^/.]+$/, '');
+            downloadBtn.href = url;
+            downloadBtn.download = baseName + '_upscaled_' + currentScale + 'x.png';
+
+            statusText.style.display = 'none';
+            resultArea.style.display = 'block';
+          }, 'image/png');
+        };
+        img.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function applySharpen(ctx, w, h, mix) {
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const data = imgData.data;
+      const copy = new Uint8ClampedArray(data);
+
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const idx = (y * w + x) * 4;
+          for (let c = 0; c < 3; c++) {
+            const center = copy[idx + c] * 5;
+            const top = copy[((y - 1) * w + x) * 4 + c];
+            const bottom = copy[((y + 1) * w + x) * 4 + c];
+            const left = copy[(y * w + (x - 1)) * 4 + c];
+            const right = copy[(y * w + (x + 1)) * 4 + c];
+
+            const sharpened = center - (top + bottom + left + right);
+            data[idx + c] = copy[idx + c] * (1 - mix) + sharpened * mix;
+          }
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+    }
+  </script>
+</body>
+</html>
